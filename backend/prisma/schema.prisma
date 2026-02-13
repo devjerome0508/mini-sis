@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  password_hash String
+  role          String
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  grades Grade[]
+}
+
+model Course {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  description String?
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  students Student[]
+  subjects Subject[]
+  grades   Grade[]
+}
+
+model Student {
+  id          String   @id @default(uuid())
+  student_no  String   @unique
+  first_name  String
+  last_name   String
+  email       String?  @unique
+  birth_date  DateTime
+  course_id   String
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  course        Course               @relation(fields: [course_id], references: [id])
+  reservations  SubjectReservation[]
+  grades        Grade[]
+}
+
+model Subject {
+  id         String   @id @default(uuid())
+  course_id  String
+  code       String
+  title      String
+  units      Int
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  course        Course               @relation(fields: [course_id], references: [id])
+  reservations  SubjectReservation[]
+  grades        Grade[]
+
+  @@unique([course_id, code])
+}
+
+model SubjectReservation {
+  id          String   @id @default(uuid())
+  student_id  String
+  subject_id  String
+  reserved_at DateTime @default(now())
+  status      String   @default("reserved")
+
+  student Student @relation(fields: [student_id], references: [id])
+  subject Subject @relation(fields: [subject_id], references: [id])
+
+  @@unique([student_id, subject_id])
+}
+
+model Grade {
+  id                 String   @id @default(uuid())
+  student_id         String
+  subject_id         String
+  course_id          String
+  prelim             Float?
+  midterm            Float?
+  finals             Float?
+  final_grade        Float?
+  remarks            String?
+  encoded_by_user_id String
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+
+  student   Student @relation(fields: [student_id], references: [id])
+  subject   Subject @relation(fields: [subject_id], references: [id])
+  course    Course  @relation(fields: [course_id], references: [id])
+  encodedBy User    @relation(fields: [encoded_by_user_id], references: [id])
+
+  @@unique([student_id, subject_id, course_id])
+}
